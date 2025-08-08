@@ -1,0 +1,565 @@
+{% extends 'planner/base.html' %}
+
+{% block content %}
+<div class="destination-header mb-5">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h1 class="display-4 fw-bold text-dark mb-2">{{ city }}</h1>
+            {% if trip %}
+                <p class="lead text-muted">{{ trip.start_date|date:"F d" }} - {{ trip.end_date|date:"F d, Y" }}</p>
+            {% else %}
+                <p class="lead text-muted">{{ trip_data.start_date|date:"F d" }} - {{ trip_data.end_date|date:"F d, Y" }}</p>
+            {% endif %}
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="weather-summary p-4 rounded-4">
+                <div class="h2 mb-0">{{ forecast.0.temp }}°C</div>
+                <small class="text-muted">{{ forecast.0.description }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Weather Timeline -->
+    <div class="col-12">
+        <div class="weather-timeline p-4 rounded-4 mb-4">
+            <div class="forecast-header mb-4">
+                <h3 class="forecast-title"><i class="fas fa-cloud-sun me-3"></i>5-Day Weather Forecast</h3>
+                <p class="forecast-subtitle">Plan your activities with confidence</p>
+            </div>
+            <div class="forecast-grid">
+                {% for day in forecast %}
+                <div class="forecast-card" data-day="{{ forloop.counter }}">
+                    <div class="forecast-day">
+                        <div class="day-name">{{ day.date|date:"D" }}</div>
+                        <div class="day-number">{{ day.date|date:"j" }}</div>
+                        <div class="day-month">{{ day.date|date:"M" }}</div>
+                    </div>
+                    <div class="weather-visual">
+                        <div class="weather-icon-container">
+                            <img src="http://openweathermap.org/img/w/{{ day.icon }}.png" alt="{{ day.description }}" class="weather-icon">
+                            <div class="icon-glow"></div>
+                        </div>
+                    </div>
+                    <div class="temperature-display">
+                        <span class="temp-main">{{ day.temp }}°</span>
+                        <span class="temp-unit">C</span>
+                    </div>
+                    <div class="condition-text">{{ day.description }}</div>
+                    <div class="forecast-details">
+                        <div class="detail-item">
+                            <i class="fas fa-eye"></i>
+                            <span>Clear</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="col-lg-6">
+        <!-- Packing Checklist -->
+        <div class="content-card packing-card p-4 rounded-4 mb-4">
+            <h4 class="card-title mb-4"><i class="fas fa-suitcase me-2"></i>Pack Smart</h4>
+            <div class="checklist">
+                {% for item in clothing_suggestions %}
+                <div class="checklist-item">
+                    <input type="checkbox" id="item{{ forloop.counter }}" class="form-check-input">
+                    <label for="item{{ forloop.counter }}" class="form-check-label">{{ item }}</label>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Seasonal Insights -->
+        <div class="content-card seasonal-card p-4 rounded-4">
+            <h4 class="card-title mb-3"><i class="fas fa-leaf me-2"></i>Travel Insights</h4>
+            <p class="insight-text">{{ seasonal_advice }}</p>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <!-- Top Attractions -->
+        <div class="content-card attractions-card p-4 rounded-4 mb-4">
+            <h4 class="card-title mb-4"><i class="fas fa-camera me-2"></i>Must Visit</h4>
+            <div class="attractions-grid">
+                {% for attraction in attractions %}
+                <div class="attraction-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>{{ attraction }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Quick Tips -->
+        <div class="content-card tips-card p-4 rounded-4">
+            <h4 class="card-title mb-4"><i class="fas fa-lightbulb me-2"></i>Pro Tips</h4>
+            <div class="tips-list">
+                <div class="tip-item">
+                    <i class="fas fa-star"></i>
+                    <span>Best time for photos: Golden hour</span>
+                </div>
+                <div class="tip-item">
+                    <i class="fas fa-wallet"></i>
+                    <span>Check local currency rates</span>
+                </div>
+                <div class="tip-item">
+                    <i class="fas fa-utensils"></i>
+                    <span>Try authentic local cuisine</span>
+                </div>
+                <div class="tip-item">
+                    <i class="fas fa-mobile-alt"></i>
+                    <span>Download offline maps</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="action-section text-center mt-5 pt-4">
+    {% if not is_saved and user.is_authenticated %}
+        <form method="post" action="{% url 'save_trip' %}" class="d-inline me-3">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="fas fa-save me-2"></i>Save This Trip
+            </button>
+        </form>
+    {% endif %}
+    
+    <a href="{% url 'home' %}" class="btn btn-primary btn-lg me-3">
+        <i class="fas fa-plus me-2"></i>Plan Another Trip
+    </a>
+    
+    {% if user.is_authenticated %}
+        <a href="{% url 'my_trips' %}" class="btn btn-outline-secondary btn-lg">
+            <i class="fas fa-history me-2"></i>My Trips
+        </a>
+    {% endif %}
+</div>
+
+<style>
+body {
+    background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.destination-header {
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    padding: 2rem;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(255,107,107,0.2);
+}
+
+.weather-summary {
+    background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+    color: white;
+    text-align: center;
+}
+
+.weather-timeline {
+    background: linear-gradient(135deg, #ffffff 0%, #ffeaa7 100%);
+    box-shadow: 0 15px 50px rgba(253,121,168,0.2);
+    border: 1px solid rgba(253,121,168,0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.weather-timeline::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #fd79a8, #fdcb6e, #fab1a0, #fd79a8);
+    background-size: 200% 100%;
+    animation: gradientShift 3s ease-in-out infinite;
+}
+
+@keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+.forecast-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.forecast-title {
+    color: #2d3436;
+    font-weight: 800;
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+}
+
+.forecast-subtitle {
+    color: #636e72;
+    font-size: 1rem;
+    margin: 0;
+    font-weight: 400;
+}
+
+.forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1.5rem;
+    padding: 1rem 0;
+}
+
+.forecast-card {
+    background: linear-gradient(135deg, #ffffff 0%, #fff5f5 100%);
+    border-radius: 20px;
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(253,121,168,0.15);
+    border: 2px solid transparent;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.forecast-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(253,121,168,0.1), transparent);
+    transition: left 0.6s;
+}
+
+.forecast-card:hover::before {
+    left: 100%;
+}
+
+.forecast-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 20px 40px rgba(253,121,168,0.25);
+    border-color: #fd79a8;
+    background: linear-gradient(135deg, #fd79a8 0%, #fdcb6e 100%);
+    color: white;
+}
+
+.forecast-day {
+    margin-bottom: 1rem;
+}
+
+.day-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #636e72;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.forecast-card:hover .day-name {
+    color: rgba(255,255,255,0.9);
+}
+
+.day-number {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #2d3436;
+    line-height: 1;
+    margin: 0.25rem 0;
+}
+
+.forecast-card:hover .day-number {
+    color: white;
+}
+
+.day-month {
+    font-size: 0.8rem;
+    color: #636e72;
+    font-weight: 500;
+}
+
+.forecast-card:hover .day-month {
+    color: rgba(255,255,255,0.8);
+}
+
+.weather-visual {
+    margin: 1.5rem 0;
+    position: relative;
+}
+
+.weather-icon-container {
+    position: relative;
+    display: inline-block;
+}
+
+.weather-icon {
+    width: 60px;
+    height: 60px;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+    transition: transform 0.3s ease;
+}
+
+.forecast-card:hover .weather-icon {
+    transform: scale(1.1) rotate(5deg);
+    filter: drop-shadow(0 6px 12px rgba(255,255,255,0.3));
+}
+
+.icon-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px;
+    height: 80px;
+    background: radial-gradient(circle, rgba(253,121,168,0.2) 0%, transparent 70%);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.forecast-card:hover .icon-glow {
+    opacity: 1;
+}
+
+.temperature-display {
+    margin: 1rem 0;
+}
+
+.temp-main {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #e84393;
+    line-height: 1;
+}
+
+.forecast-card:hover .temp-main {
+    color: white;
+}
+
+.temp-unit {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #636e72;
+    margin-left: 0.25rem;
+}
+
+.forecast-card:hover .temp-unit {
+    color: rgba(255,255,255,0.8);
+}
+
+.condition-text {
+    font-size: 0.9rem;
+    color: #636e72;
+    font-weight: 500;
+    text-transform: capitalize;
+    margin-bottom: 1rem;
+}
+
+.forecast-card:hover .condition-text {
+    color: rgba(255,255,255,0.9);
+}
+
+.forecast-details {
+    border-top: 1px solid rgba(99,110,114,0.2);
+    padding-top: 1rem;
+}
+
+.forecast-card:hover .forecast-details {
+    border-color: rgba(255,255,255,0.3);
+}
+
+.detail-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    color: #636e72;
+    font-weight: 500;
+}
+
+.forecast-card:hover .detail-item {
+    color: rgba(255,255,255,0.8);
+}
+
+.detail-item i {
+    margin-right: 0.5rem;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .forecast-grid {
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 1rem;
+    }
+    
+    .forecast-card {
+        padding: 1rem;
+    }
+    
+    .temp-main {
+        font-size: 2rem;
+    }
+    
+    .day-number {
+        font-size: 1.5rem;
+    }
+}
+
+.content-card {
+    background: linear-gradient(135deg, #ffffff 0%, #fff5f5 100%);
+    box-shadow: 0 8px 30px rgba(253,121,168,0.15);
+    border: none;
+    transition: transform 0.3s ease;
+}
+
+.content-card:hover {
+    transform: translateY(-2px);
+}
+
+.card-title {
+    color: #2d3436;
+    font-weight: 700;
+    border-bottom: 2px solid #fd79a8;
+    padding-bottom: 0.5rem;
+}
+
+.packing-card {
+    border-left: 4px solid #00b894;
+}
+
+.seasonal-card {
+    border-left: 4px solid #fdcb6e;
+}
+
+.attractions-card {
+    border-left: 4px solid #fd79a8;
+}
+
+.tips-card {
+    border-left: 4px solid #a29bfe;
+}
+
+.checklist-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f1f3f4;
+}
+
+.checklist-item:last-child {
+    border-bottom: none;
+}
+
+.checklist-item input {
+    margin-right: 1rem;
+    transform: scale(1.2);
+}
+
+.checklist-item label {
+    margin: 0;
+    cursor: pointer;
+    flex: 1;
+}
+
+.attractions-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.attraction-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+    border-radius: 10px;
+    transition: all 0.3s ease;
+}
+
+.attraction-item:hover {
+    background: linear-gradient(135deg, #fd79a8 0%, #fdcb6e 100%);
+    color: white;
+    transform: translateX(5px);
+}
+
+.attraction-item i {
+    color: #e84393;
+    margin-right: 1rem;
+    font-size: 1.1rem;
+}
+
+.tips-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.tip-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    background: linear-gradient(135deg, #e17055 0%, #fdcb6e 100%);
+    border-radius: 10px;
+    color: white;
+    transition: transform 0.3s ease;
+}
+
+.tip-item:hover {
+    transform: scale(1.02);
+}
+
+.tip-item i {
+    color: white;
+    margin-right: 1rem;
+    font-size: 1.1rem;
+}
+
+.insight-text {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: #2d3436;
+    margin: 0;
+    padding: 1rem;
+    background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+    border-radius: 10px;
+    font-weight: 500;
+}
+
+.action-section {
+    border-top: 1px solid #e1e5e9;
+}
+
+.btn {
+    border-radius: 50px;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+    border: none;
+}
+
+.btn-outline-secondary {
+    border: 2px solid #fd79a8;
+    color: #fd79a8;
+    background: transparent;
+}
+
+.btn-outline-secondary:hover {
+    background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+    border-color: #fd79a8;
+    color: white;
+}
+
+@media (max-width: 768px) {
+    .destination-header .col-md-4 {
+        text-align: center !important;
+        margin-top: 1rem;
+    }
+}
+</style>
+{% endblock %}

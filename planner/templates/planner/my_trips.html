@@ -1,0 +1,51 @@
+{% extends 'planner/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header text-white py-4" style="background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);">
+                <h3 class="mb-0 fw-bold"><i class="fas fa-suitcase me-2"></i>My Trips</h3>
+            </div>
+            <div class="card-body">
+                {% if trips %}
+                    <div class="row">
+                        {% for trip in trips %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">
+                                        <i class="fas fa-map-marker-alt" style="color: #fd79a8;"></i> {{ trip.destination }}
+                                    </h5>
+                                    <p class="card-text">
+                                        <i class="fas fa-calendar"></i> {{ trip.start_date }} to {{ trip.end_date }}
+                                    </p>
+                                    <small class="text-muted">Planned on {{ trip.created_at|date:"M d, Y" }}</small>
+                                    <div class="mt-2">
+                                        <a href="{% url 'saved_trip_result' trip.id %}" class="btn btn-sm text-white me-2" style="background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%); border: none;">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                        <a href="{% url 'delete_trip' trip.id %}" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-plane fa-3x text-muted mb-3"></i>
+                        <h4>No trips planned yet</h4>
+                        <p class="text-muted">Start planning your first smart trip!</p>
+                        <a href="{% url 'home' %}" class="btn text-white" style="background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%); border: none;">
+                            <i class="fas fa-plus"></i> Plan a Trip
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
